@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Health Survey | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-weight: normal;
+            padding: 0.8rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .checkbox-label:hover {
+            background: #e9ecef;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<div class="container" style="max-width: 600px;">
+    <h2 id="surveyTitle">Health Survey</h2>
+    <p style="text-align: center; color: #666; margin-bottom: 2rem;">
+        Please provide your health information for emergency medical access
+    </p>
+
+    <form id="healthSurveyForm">
+        <!-- Blood Group -->
+        <label for="bloodGroup">Blood Group *</label>
+        <select id="bloodGroup" name="bloodGroup" required>
+            <option value="">Select Blood Group</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+        </select>
+
+        <!-- Allergies -->
+        <label for="allergies">Allergies</label>
+        <textarea id="allergies" name="allergies" placeholder="List any allergies you have (e.g., Penicillin, Peanuts, Dust...)"></textarea>
+
+        <!-- Medical Conditions -->
+        <label style="margin-bottom: 1rem; display: block; font-weight: 600;">Medical Conditions</label>
+        <div class="checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="hasDiabetes" name="hasDiabetes">
+                Diabetes
+            </label>
+
+            <label class="checkbox-label">
+                <input type="checkbox" id="hasHeartCondition" name="hasHeartCondition">
+                Heart Condition
+            </label>
+
+            <label class="checkbox-label">
+                <input type="checkbox" id="hasAsthma" name="hasAsthma">
+                Asthma
+            </label>
+
+            <label class="checkbox-label">
+                <input type="checkbox" id="hasHypertension" name="hasHypertension">
+                High Blood Pressure
+            </label>
+        </div>
+
+        <!-- Other Conditions -->
+        <label for="otherConditions">Other Medical Conditions / Medications</label>
+        <textarea id="otherConditions" name="otherConditions" placeholder="Any other medical conditions, current medications, surgeries, or important health information..."></textarea>
+
+        <button type="submit" class="btn" style="width: 100%; margin-bottom: 1rem;">
+            Submit Health Survey
+        </button>
+
+        <div style="text-align: center;">
+            <a href="/patient-dashboard.html" class="btn btn-secondary">Skip for Now</a>
+        </div>
+    </form>
+
+    <p id="surveyMsg" style="margin-top: 1rem;"></p>
+</div>
+
+<script>
+    // Check if user is logged in or coming from registration
+    const patientToken = localStorage.getItem('patientToken');
+    const urlParams = new URLSearchParams(window.location.search);
+    const userId = urlParams.get('userId');
+    const source = urlParams.get('source');
+
+    // If no user ID and not logged in, redirect to login
+    if (!userId && !patientToken) {
+        window.location.href = '/patient-login.html';
+    }
+
+    // Update title if coming from registration
+    if (source === 'registration') {
+        document.getElementById('surveyTitle').textContent = 'Complete Your Health Profile';
+    }
+
+    // Load existing survey data if available
+    document.addEventListener('DOMContentLoaded', async function() {
+        if (patientToken) {
+            await loadExistingSurveyData();
+        }
+    });
+
+    document.getElementById('healthSurveyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const formData = {
+            bloodGroup: document.getElementById('bloodGroup').value,
+            allergies: document.getElementById('allergies').value,
+            hasDiabetes: document.getElementById('hasDiabetes').checked,
+            hasHeartCondition: document.getElementById('hasHeartCondition').checked,
+            hasAsthma: document.getElementById('hasAsthma').checked,
+            hasHypertension: document.getElementById('hasHypertension').checked,
+            otherConditions: document.getElementById('otherConditions').value
+        };
+
+        // Validate blood group
+        if (!formData.bloodGroup) {
+            showMessage('Please select your blood group', 'error');
+            return;
+        }
+
+        try {
+            const currentUserId = await getCurrentUserId();
+            const response = await fetch(`/api/health-survey/${currentUserId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + patientToken
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                showMessage('Health survey submitted successfully!', 'success');
+
+                // Clear temporary user ID if coming from registration
+                if (userId) {
+                    localStorage.removeItem('tempUserId');
+                }
+
+                setTimeout(() => {
+                    window.location.href = '/patient-dashboard.html';
+                }, 1500);
+            } else {
+                const errorText = await response.text();
+                showMessage('Failed to submit survey: ' + errorText, 'error');
+            }
+        } catch (error) {
+            showMessage('Error submitting survey. Please try again.', 'error');
+        }
+    });
+
+    async function loadExistingSurveyData() {
+        try {
+            const currentUserId = await getCurrentUserId();
+            const response = await fetch(`/api/health-survey/${currentUserId}`, {
+                headers: {
+                    'Authorization': 'Bearer ' + patientToken
+                }
+            });
+
+            if (response.ok) {
+                const survey = await response.json();
+                // Pre-fill form with existing data
+                document.getElementById('bloodGroup').value = survey.bloodGroup || '';
+                document.getElementById('allergies').value = survey.allergies || '';
+                document.getElementById('hasDiabetes').checked = survey.hasDiabetes;
+                document.getElementById('hasHeartCondition').checked = survey.hasHeartCondition;
+                document.getElementById('hasAsthma').checked = survey.hasAsthma;
+                document.getElementById('hasHypertension').checked = survey.hasHypertension;
+                document.getElementById('otherConditions').value = survey.otherConditions || '';
+
+                // Update title to indicate editing
+                document.getElementById('surveyTitle').textContent = 'Update Health Survey';
+            }
+        } catch (error) {
+            // Survey doesn't exist yet, that's fine
+            console.log('No existing survey found');
+        }
+    }
+
+    async function getCurrentUserId() {
+        // If we have userId from URL (registration flow), use that
+        if (userId) {
+            return userId;
+        }
+
+        // Otherwise, you'll need to implement getting user ID from JWT
+        // This is a placeholder - you'll need to implement based on your auth system
+        // For now, return 1 as placeholder
+        return 1;
+    }
+
+    function showMessage(message, type) {
+        const msg = document.getElementById('surveyMsg');
+        msg.className = type;
+        msg.textContent = message;
+    }
+
+    function logout() {
+        localStorage.removeItem('patientToken');
+        localStorage.removeItem('userType');
+        localStorage.removeItem('tempUserId');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

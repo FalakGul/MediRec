@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Login | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+    </div>
+</header>
+
+<div class="container card">
+    <h2>Ambulance Employee Login</h2>
+    <form id="employeeLoginForm">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter your username" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required>
+
+        <button type="submit" class="btn">Login as Employee</button>
+    </form>
+
+    <p id="message"></p>
+
+    <p style="text-align: center; margin-top: 2rem; color: #666;">
+        Patient? <a href="/patient-login.html" style="color: #0052cc; font-weight: 600; text-decoration: none;">Login here</a>
+    </p>
+</div>
+
+<script>
+    document.getElementById('employeeLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const msg = document.getElementById('message');
+
+        try {
+            const res = await fetch('/api/auth/login?username=' + username + '&password=' + password, {
+                method: 'POST'
+            });
+
+            const text = await res.text();
+
+            if (res.ok) {
+                localStorage.setItem('jwtToken', text.replace('Bearer ', ''));
+                localStorage.setItem('userType', 'employee');
+                msg.className = 'success';
+                msg.innerText = "Login successful! Redirecting...";
+                setTimeout(() => window.location.href = '/employee.html', 1500);
+            } else {
+                msg.className = 'error';
+                msg.innerText = "Invalid credentials. Please try again.";
+            }
+        } catch (error) {
+            msg.className = 'error';
+            msg.innerText = "Connection error. Please try again later.";
+        }
+    });
+</script>
+</body>
+</html>

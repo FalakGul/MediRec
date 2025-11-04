@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Access | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<div class="container card">
+    <h2>Search Patient Records</h2>
+    <p style="text-align: center; color: #666; margin-bottom: 2rem;">Enter the patient's CNIC to access their emergency medical information</p>
+
+    <form id="searchForm">
+        <label for="cnic">Patient CNIC</label>
+        <input type="text" id="cnic" placeholder="e.g., 12345-6789012-3" required>
+        <button class="btn" type="submit">Search Patient</button>
+    </form>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    document.getElementById("registerForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const msg = document.getElementById("registerMsg");
+
+        const user = {
+            name: document.getElementById("name").value,
+            age: parseInt(document.getElementById("age").value),
+            cnic: document.getElementById("cnic").value,
+            dob: document.getElementById("dob").value,
+            password: document.getElementById("password").value
+        };
+
+        try {
+            const response = await fetch("/api/users/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(user)
+            });
+
+            if (response.ok) {
+                msg.className = 'success';
+                msg.innerText = "Registration successful! Redirecting to login...";
+                setTimeout(() => window.location.href = "/login.html", 1500);
+            } else {
+                const errorText = await response.text();
+                msg.className = 'error';
+                msg.innerText = "Registration failed: " + errorText;
+            }
+        } catch (err) {
+            msg.className = 'error';
+            msg.innerText = "Server error. Please try again later.";
+        }
+    });
+</script>
+
+</body>
+</html>

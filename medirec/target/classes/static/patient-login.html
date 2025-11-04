@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patient Login | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+    </div>
+</header>
+
+<div class="container card">
+    <h2>Patient Login</h2>
+    <form id="patientLoginForm">
+        <label for="cnic">CNIC Number</label>
+        <input type="text" id="cnic" placeholder="Enter your CNIC" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required>
+
+        <button type="submit" class="btn">Login as Patient</button>
+    </form>
+
+    <p id="message"></p>
+
+    <p style="text-align: center; margin-top: 2rem; color: #666;">
+        Don't have an account? <a href="/register.html" style="color: #0052cc; font-weight: 600; text-decoration: none;">Register here</a>
+    </p>
+
+    <p style="text-align: center; margin-top: 1rem; color: #666;">
+        Ambulance Staff? <a href="/employee-login.html" style="color: #0052cc; font-weight: 600; text-decoration: none;">Login here</a>
+    </p>
+</div>
+
+<script>
+    document.getElementById('patientLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cnic = document.getElementById('cnic').value;
+        const password = document.getElementById('password').value;
+        const msg = document.getElementById('message');
+
+        try {
+            const res = await fetch('/api/auth/login-patient?cnic=' + cnic + '&password=' + password, {
+                method: 'POST'
+            });
+
+            const text = await res.text();
+
+            if (res.ok) {
+                localStorage.setItem('patientToken', text.replace('Bearer ', ''));
+                localStorage.setItem('userType', 'patient');
+                msg.className = 'success';
+                msg.innerText = "Login successful! Redirecting...";
+                setTimeout(() => window.location.href = '/patient-dashboard.html', 1500);
+            } else {
+                msg.className = 'error';
+                msg.innerText = text || "Invalid CNIC or password. Please try again.";
+            }
+        } catch (error) {
+            msg.className = 'error';
+            msg.innerText = "Connection error. Please try again later.";
+        }
+    });
+</script>
+</body>
+</html>

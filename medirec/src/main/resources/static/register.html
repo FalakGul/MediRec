@@ -1,0 +1,95 @@
+<script>
+    document.getElementById("registerForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const msg = document.getElementById("registerMsg");
+
+        const user = {
+            name: document.getElementById("name").value,
+            age: parseInt(document.getElementById("age").value),
+            cnic: document.getElementById("cnic").value,
+            dob: document.getElementById("dob").value,
+            password: document.getElementById("password").value
+        };
+
+        try {
+            const response = await fetch("/api/users/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(user)
+            });
+
+            if (response.ok) {
+                const savedUser = await response.json();
+                msg.className = 'success';
+                msg.innerText = "Registration successful!";
+
+                // Store user ID temporarily for survey
+                localStorage.setItem('tempUserId', savedUser.id);
+
+                // Show survey modal after 1 second
+                setTimeout(() => {
+                    showSurveyModal();
+                }, 1000);
+            } else {
+                const errorText = await response.text();
+                msg.className = 'error';
+                msg.innerText = "Registration failed: " + errorText;
+            }
+        } catch (err) {
+            msg.className = 'error';
+            msg.innerText = "Server error. Please try again later.";
+        }
+    });
+
+    // Survey Modal Function
+    function showSurveyModal() {
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        `;
+
+        modal.innerHTML = `
+            <div style="background: white; padding: 3rem; border-radius: 16px; text-align: center; max-width: 500px; margin: 2rem; box-shadow: 0 8px 24px rgba(0,0,0,0.15);">
+                <h3 style="color: #0052cc; margin-bottom: 1rem; font-size: 1.5rem;">Complete Your Health Profile</h3>
+                <p style="color: #666; margin-bottom: 2rem; line-height: 1.6;">
+                    Would you like to complete your health survey now? This helps emergency responders
+                    provide better care in case of emergencies.
+                </p>
+                <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                    <button onclick="completeSurveyNow()" class="btn" style="padding: 1rem 2rem;">
+                        Complete Now
+                    </button>
+                    <button onclick="completeSurveyLater()" class="btn btn-secondary" style="padding: 1rem 2rem;">
+                        Do Later
+                    </button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+    }
+
+    function completeSurveyNow() {
+        // Redirect to health survey page with user ID
+        const tempUserId = localStorage.getItem('tempUserId');
+        window.location.href = '/health-survey.html?userId=' + tempUserId + '&source=registration';
+    }
+
+    function completeSurveyLater() {
+        // Remove modal and redirect to login
+        document.querySelector('div[style*="position: fixed"]').remove();
+        localStorage.removeItem('tempUserId');
+        setTimeout(() => {
+            window.location.href = '/patient-login.html';
+        }, 500);
+    }
+</script>

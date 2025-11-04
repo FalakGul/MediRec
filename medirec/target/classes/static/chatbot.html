@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Access | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<div class="container card">
+    <h2>Search Patient Records</h2>
+    <p style="text-align: center; color: #666; margin-bottom: 2rem;">Enter the patient's CNIC to access their emergency medical information</p>
+
+    <form id="searchForm">
+        <label for="cnic">Patient CNIC</label>
+        <input type="text" id="cnic" placeholder="e.g., 12345-6789012-3" required>
+        <button class="btn" type="submit">Search Patient</button>
+    </form>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    // Employee search functionality
+    document.getElementById("searchForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const cnic = document.getElementById("cnic").value;
+        const resultDiv = document.getElementById("result");
+
+        try {
+            const token = localStorage.getItem('jwtToken');
+            const response = await fetch(`/api/patients/search?cnic=${encodeURIComponent(cnic)}`, {
+                method: "GET",
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            });
+
+            if (response.ok) {
+                const patient = await response.json();
+
+                // Display patient information
+                resultDiv.innerHTML = `
+                    <h3>Patient Found</h3>
+                    <div style="background: #e8f1ff; padding: 1.5rem; border-radius: 10px; margin-top: 1rem;">
+                        <p><strong>Name:</strong> ${patient.name}</p>
+                        <p><strong>Age:</strong> ${patient.age}</p>
+                        <p><strong>CNIC:</strong> ${patient.cnic}</p>
+                        <p><strong>Date of Birth:</strong> ${new Date(patient.dob).toLocaleDateString()}</p>
+                        <div style="margin-top: 1rem;">
+                            <a href="/patient-details.html?id=${patient.id}" class="btn" style="padding: 0.8rem 1.5rem;">View Full Medical History</a>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div style="background: #f8d7da; color: #721c24; padding: 1rem; border-radius: 8px; border: 1px solid #f5c6cb;">
+                        Patient not found with CNIC: ${cnic}
+                    </div>
+                `;
+            }
+        } catch (err) {
+            resultDiv.innerHTML = `
+                <div style="background: #f8d7da; color: #721c24; padding: 1rem; border-radius: 8px; border: 1px solid #f5c6cb;">
+                    Error searching for patient. Please try again.
+                </div>
+            `;
+        }
+    });
+
+    function logout() {
+        localStorage.removeItem('jwtToken');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

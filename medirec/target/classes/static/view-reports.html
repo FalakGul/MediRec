@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Your Reports | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<div class="container card">
+    <h2>Your Medical Reports</h2>
+    <p style="text-align: center; color: #666; margin-bottom: 2rem;">
+        This page will show all your uploaded medical reports and test results.
+    </p>
+    <div style="text-align: center;">
+        <a href="/patient-dashboard.html" class="btn">Back to Dashboard</a>
+    </div>
+</div>
+
+<script>
+    function logout() {
+        localStorage.removeItem('patientToken');
+        localStorage.removeItem('userType');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

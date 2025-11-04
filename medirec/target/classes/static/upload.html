@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <title>Upload Report | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<div class="container card">
+    <h2>Upload Medical Report</h2>
+    <form id="uploadForm" enctype="multipart/form-data">
+        <label for="userId">User ID</label>
+        <input type="number" id="userId" name="userId" placeholder="Enter User ID" required>
+
+        <label for="file">Medical Report File</label>
+        <input type="file" id="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>
+
+        <button type="submit" class="btn">Upload Report</button>
+    </form>
+    <p id="uploadMsg"></p>
+</div>
+
+<script>
+    document.getElementById("uploadForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const userId = document.getElementById("userId").value;
+        const fileInput = document.getElementById("file");
+        const messageDiv = document.getElementById("uploadMsg");
+
+        if (fileInput.files.length === 0) {
+            messageDiv.className = 'error';
+            messageDiv.textContent = 'Please select a file to upload.';
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('userId', userId);
+        formData.append('file', fileInput.files[0]);
+
+        try {
+            const response = await fetch("/api/reports/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            if (response.ok) {
+                const report = await response.json();
+                messageDiv.className = 'success';
+                messageDiv.textContent = `File uploaded successfully! File path: ${report.filePath}`;
+
+                // Clear form
+                document.getElementById("uploadForm").reset();
+            } else {
+                const errorText = await response.text();
+                messageDiv.className = 'error';
+                messageDiv.textContent = `Upload failed: ${errorText}`;
+            }
+        } catch (err) {
+            messageDiv.className = 'error';
+            messageDiv.textContent = 'Server error. Please try again later.';
+        }
+    });
+
+    function logout() {
+        localStorage.removeItem('jwtToken');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

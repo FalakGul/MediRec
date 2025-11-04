@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patient Dashboard | MediRec</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+    <div class="nav-container">
+        <h1 class="logo">MediRec</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<main class="dashboard-main">
+    <div class="dashboard-container">
+        <!-- Welcome Header -->
+        <div class="dashboard-header">
+            <h2>Welcome to Your Health Dashboard</h2>
+            <p>Manage your medical records and access emergency health information all in one secure place</p>
+        </div>
+
+        <!-- 2-Column Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Left Column -->
+            <div class="dashboard-column">
+                <!-- Upload Medical Reports -->
+                <div class="dashboard-card">
+                    <div class="card-icon">📄</div>
+                    <h3>Upload Medical Reports</h3>
+                    <p>Upload your medical test results, prescriptions, and health reports in PDF, Word, or image format for secure storage and emergency access.</p>
+                    <a href="/upload.html" class="btn">Upload Reports</a>
+                </div>
+
+                <!-- View Your Data -->
+                <div class="dashboard-card">
+                    <div class="card-icon">👤</div>
+                    <h3>View Your Profile</h3>
+                    <p>See your personal information, health survey data, medical history, and emergency contact details all in one place.</p>
+                    <a href="/patient-profile.html" class="btn btn-secondary">View Profile</a>
+                </div>
+
+                <!-- Health Assistant -->
+                <div class="dashboard-card">
+                    <div class="card-icon">🤖</div>
+                    <h3>Health Assistant</h3>
+                    <p>Clear your confusion with our AI health assistant. Get instant answers to your medical questions and health concerns.</p>
+                    <a href="/chatbot.html" class="btn">Chat with Assistant</a>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="dashboard-column">
+                <!-- Health Survey Card -->
+                <div class="dashboard-card">
+                    <div class="card-icon">✏️</div>
+                    <h3 id="surveyTitle">Health Survey</h3>
+                    <p id="surveyDescription">Complete your health information for emergency medical access.</p>
+                    <a href="/health-survey.html" class="btn btn-secondary" id="surveyButton">Add Health Survey</a>
+                </div>
+
+                <!-- View Reports -->
+                <div class="dashboard-card">
+                    <div class="card-icon">📊</div>
+                    <h3>View Medical Reports</h3>
+                    <p>Access all your previously uploaded medical reports, test results, and doctor's prescriptions in one organized location.</p>
+                    <a href="/view-reports.html" class="btn btn-secondary">View Reports</a>
+                </div>
+
+                <!-- Medical History -->
+                <div class="dashboard-card">
+                    <div class="card-icon">🏥</div>
+                    <h3>Medical History</h3>
+                    <p>View your complete medical timeline, past treatments, hospital visits, and ongoing health conditions.</p>
+                    <a href="/medical-history.html" class="btn btn-secondary">View History</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Info Card (Full Width) -->
+        <div class="dashboard-card emergency-card">
+            <div class="card-icon">🚑</div>
+            <h3>Emergency Medical Access</h3>
+            <p>Your critical health information is automatically available to authorized ambulance staff and emergency responders when needed. Your data is secure and only accessible in emergency situations.</p>
+            <div class="emergency-status">
+                <div class="status-item">
+                    <p class="status-label">Status</p>
+                    <p class="status-value status-active">ACTIVE</p>
+                </div>
+                <div class="status-item">
+                    <p class="status-label">Access</p>
+                    <p class="status-value status-access">EMERGENCY ONLY</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // Check if patient is logged in
+    const patientToken = localStorage.getItem('patientToken');
+    if (!patientToken) {
+        window.location.href = '/patient-login.html';
+    }
+
+    function logout() {
+        localStorage.removeItem('patientToken');
+        localStorage.removeItem('userType');
+        window.location.href = '/index.html';
+    }
+    // Check survey status and update dashboard
+async function checkSurveyStatus() {
+    try {
+        const currentUserId = await getCurrentUserId();
+        const response = await fetch(`/api/health-survey/${currentUserId}/status`, {
+            headers: {
+                'Authorization': 'Bearer ' + patientToken
+            }
+        });
+
+        if (response.ok) {
+            const hasSurvey = await response.json();
+            updateSurveyCard(hasSurvey);
+        }
+    } catch (error) {
+        console.error('Error checking survey status:', error);
+    }
+}
+
+function updateSurveyCard(hasSurvey) {
+    const title = document.getElementById('surveyTitle');
+    const description = document.getElementById('surveyDescription');
+    const button = document.getElementById('surveyButton');
+
+    if (hasSurvey) {
+        title.textContent = 'Update Health Survey';
+        description.textContent = 'Keep your health information up to date for better emergency care.';
+        button.textContent = 'Update Survey';
+    } else {
+        title.textContent = 'Add Health Survey';
+        description.textContent = 'Complete your health information for emergency medical access.';
+        button.textContent = 'Add Health Survey';
+    }
+}
+
+// Placeholder function - implement based on your auth system
+async function getCurrentUserId() {
+    // This should extract user ID from JWT token or make an API call
+    // For now, return a placeholder
+    return 1;
+}
+
+// Call this when dashboard loads
+document.addEventListener('DOMContentLoaded', function() {
+    checkSurveyStatus();
+});
+</script>
+</body>
+</html>
